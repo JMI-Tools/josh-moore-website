@@ -8,6 +8,31 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/p/tt",
+      "destination": "/photo?utm_source=tiktok&utm_medium=dm&utm_campaign=ai_photography&utm_content=photo_01&via=manychat&channel=video",
+      "permanent": false
+    },
+    {
+      "source": "/p/li",
+      "destination": "/photo?utm_source=linkedin&utm_medium=comment_dm&utm_campaign=ai_photography&utm_content=photo_01&via=manual&channel=profile",
+      "permanent": false
+    },
+    {
+      "source": "/p/profile",
+      "destination": "/photo?utm_source=facebook&utm_medium=comment_dm&utm_campaign=ai_photography&utm_content=photo_01&via=muse&channel=profile",
+      "permanent": false
+    },
+    {
+      "source": "/p/fb",
+      "destination": "/photo?utm_source=facebook&utm_medium=comment_dm&utm_campaign=ai_photography&utm_content=photo_01&via=manychat&channel=page",
+      "permanent": false
+    },
+    {
+      "source": "/p/ig",
+      "destination": "/photo?utm_source=instagram&utm_medium=comment_dm&utm_campaign=ai_photography&utm_content=photo_01&via=manychat&channel=reel",
+      "permanent": false
+    },
+    {
       "source": "/media-kit",
       "destination": "/mediakit",
       "permanent": true

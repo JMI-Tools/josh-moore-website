@@ -32,11 +32,14 @@ export default function Privacy() {
         <div className="mx-auto max-w-3xl divide-y divide-line">
           <Clause title="What this site collects">
             <p>
-              Most of what I have about you is what you typed. Three forms on this site
+              Most of what I have about you is what you typed. Three inquiry forms on this site
               send me information: the deal submission form, the collaborate form and the
               contractor form. Each one collects your name, email and phone, plus the
               answers you give to the questions on it, which can include a company name,
               property details, numbers, and anything you put in a notes box.
+            </p>
+            <p>
+              The photography toolkit form collects your first name, email, signup time and campaign link details, including the platform and post code when available. I use HighLevel to deliver the toolkit, send The Groundwork Ledger weekly and see which links bring people here. You can unsubscribe in any email.
             </p>
             <p>
               The booking calendar on the contact page collects your name, email and phone
@@ -65,7 +68,7 @@ export default function Privacy() {
 
           <Clause title="Why I collect it">
             <p>
-              Four reasons. To review the deals people send me. To respond to the people
+              To deliver requested resources and the newsletter. To review the deals people send me. To respond to the people
               who reach out. To schedule and keep the calls people book. And to see which
               pages get used so I can make the site better.
             </p>

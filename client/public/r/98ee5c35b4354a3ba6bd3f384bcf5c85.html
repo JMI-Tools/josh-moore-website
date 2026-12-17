@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="robots" content="noindex,nofollow" /><link
+    rel="stylesheet"
+    href="/photo-assets/style.css"
+  /><title>Josh Moore | AI Real Estate Photography Assistant</title>
+  <body>
+    <header>
+      <nav>
+        <img src="/logo-lockup-480.webp" alt="Josh Moore" /><a href="/photo"
+          >← Back to overview</a
+        >
+      </nav>
+    </header>
+    <main class="kit">
+      <section>
+        <small>Free resource library</small>
+        <h1>Your real estate<br /><em>photo toolkit.</em></h1>
+        <p>
+          Choose your AI app for the right field guide. Start with the PDF or
+          use the prompt in any text chat.
+        </p>
+      </section>
+      <div class="paper">
+        <section>
+          <h2>What are you using?</h2>
+          <div class="choices">
+            <button aria-pressed="true">ChatGPT</button
+            ><button aria-pressed="false">Claude</button
+            ><button aria-pressed="false">Gemini</button
+            ><button aria-pressed="false">Local tools</button>
+          </div>
+          <div id="list" aria-live="polite"></div>
+          <div class="starter">
+            <small>Start your first chat</small>
+            <p id="starter">
+              Use this guide to plan my photo shoot at [street address, city,
+              state or region].
+            </p>
+            <button id="copy">Copy starter</button>
+          </div>
+          <h2>On-site coaching & editing</h2>
+          <p>
+            These are separate skills for compatible setups. Both ZIPs include
+            instructions.
+          </p>
+          <div id="extras"></div>
+        </section>
+      </div>
+    </main>
+    <script>
+      const file = (type, title, desc, path) =>
+        '<article class="row"><strong>' +
+        type +
+        "</strong><div><h3>" +
+        title +
+        "</h3><p>" +
+        desc +
+        '</p></div><a download href="/r/98ee5c35b4354a3ba6bd3f384bcf5c85/files/' +
+        path +
+        '" aria-label="Download ' +
+        title +
+        '">Download ↓</a></article>';
+      const promptFile = file(
+        "TXT",
+        "Copy-and-paste prompt",
+        "Open the text file and paste it into your chat with the property details. No upload needed.",
+        "Property Photo Field Guide - Phone Instructions.txt"
+      );
+      const standard = file(
+        "ZIP",
+        "Property photo field guide skill",
+        "For compatible skill imports or a local skills directory. Includes the PDF renderer.",
+        "property-photo-field-guide.zip"
+      );
+      const buttons = document.querySelectorAll(".choices button");
+      function show(i) {
+        buttons.forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+        const pdf = file(
+          "PDF",
+          "Phone field guide",
+          "Attach this four-page guide in " +
+            buttons[i].textContent +
+            " and send the starter below.",
+          "Property Photo Field Guide - Phone Edition.pdf"
+        );
+        document.querySelector("#list").innerHTML = [
+          pdf + promptFile,
+          pdf + promptFile + standard,
+          pdf +
+            promptFile +
+            file(
+              "ZIP",
+              "Gemini skill",
+              "Packaged for Gemini web import where skills are available.",
+              "property-photo-field-guide-gemini.zip"
+            ),
+          standard + promptFile,
+        ][i];
+      }
+      buttons.forEach((b, i) => (b.onclick = () => show(i)));
+      show(0);
+      document.querySelector("#extras").innerHTML =
+        file(
+          "ZIP",
+          "iPhone walkthrough",
+          "Load the skill in an image-capable assistant for one-shot-at-a-time coaching.",
+          "single-family-photography-walkthrough.zip"
+        ) +
+        file(
+          "ZIP",
+          "Real estate photo editor",
+          "Desktop setup required. Includes Python scripts, requirements and editing instructions.",
+          "rei-editor.zip"
+        );
+      const copy = document.querySelector("#copy"),
+        starter = document.querySelector("#starter");
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(starter.textContent);
+          copy.textContent = "Copied ✓";
+        } catch {
+          window.getSelection().selectAllChildren(starter);
+          copy.textContent = "Text selected. Use Copy.";
+        }
+      };
+    </script>
+    <footer>
+      Josh Moore &nbsp; / &nbsp; itsjoshmoore.com <a href="/privacy">Privacy</a>
+    </footer>
+  </body>
+</html>

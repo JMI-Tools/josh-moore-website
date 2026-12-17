@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="robots" content="noindex,nofollow" /><link
+    rel="stylesheet"
+    href="/photo-assets/style.css"
+  /><title>Josh Moore | AI Real Estate Photography Assistant</title>
+  <body>
+    <header>
+      <nav>
+        <img src="/logo-lockup-480.webp" alt="Josh Moore" /><a href="#how"
+          >How it works</a
+        ><a href="#faq">FAQ</a
+        ><a class="outline" href="#access">Get free access ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <small>Free AI photography & editing toolkit</small>
+          <h1>
+            Shoot better<br />listing photos<br /><em>with your phone.</em>
+          </h1>
+          <p>
+            Give your AI assistant a property address. Get a room-by-room shot
+            list, see where to stand and know what to retake before you drive
+            away.
+          </p>
+          <form id="access" method="post" action="/api/photo">
+            <label
+              >First name<input
+                name="firstName"
+                autocomplete="given-name"
+                required
+                pattern=".*\S.*"
+                placeholder="First name"
+                maxlength="80"
+            /></label>
+            <label
+              >Email address<input
+                name="email"
+                autocomplete="email"
+                maxlength="254"
+                type="email"
+                required
+                placeholder="you@example.com"
+            /></label>
+            <input
+              name="company"
+              hidden
+              tabindex="-1"
+              autocomplete="off"
+            /><button>Get my free photography assistant <b>→</b></button>
+          </form>
+          <div role="alert" id="notice"></div>
+          <script src="/photo-assets/signup.js" defer></script>
+          <div class="note">
+            Includes The Groundwork Ledger, my weekly real estate newsletter.
+            Unsubscribe anytime. <a href="/privacy">Privacy</a>
+          </div>
+        </div>
+        <article class="demo">
+          <div
+            class="photo"
+            role="img"
+            aria-label="Illustrative living room with fireplace and tall windows"
+          >
+            <i></i><span>1× &nbsp; | &nbsp; 4:3</span>
+          </div>
+          <div class="caption">
+            <div class="line">
+              <small>Sample shot guide</small>
+              <div>
+                <button aria-label="Previous tip">←</button
+                ><button aria-label="Next tip">→</button>
+              </div>
+            </div>
+            <div aria-live="polite">
+              <h3>Living room · <span id="step">01 / 03</span></h3>
+              <p id="tip">
+                Stand in the doorway. Hold your phone sideways at chest height
+                and center the fireplace.
+              </p>
+            </div>
+          </div>
+        </article>
+      </section>
+      <div class="paper">
+        <section id="how">
+          <small>How it works</small>
+          <h2>From the driveway to the listing.</h2>
+          <div class="three">
+            <div>
+              <strong>01</strong>
+              <h3>Plan the walk.</h3>
+              <p>
+                Open the PDF in ChatGPT, Claude or Gemini. Add an address,
+                listing link or sketch to get your shots in walking order.
+              </p>
+            </div>
+            <div>
+              <strong>02</strong>
+              <h3>Check the shot.</h3>
+              <p>
+                Send a quick photo from the doorway. The iPhone coaching skill
+                gives you a keep or retake call and one thing to change.
+              </p>
+            </div>
+            <div>
+              <strong>03</strong>
+              <h3>Edit the keepers.</h3>
+              <p>
+                Use the desktop editing skill with your originals to straighten
+                walls, balance window light and keep the finishes true to life.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section id="faq">
+          <small>FAQ</small>
+          <h2>Before you head out.</h2>
+          <details>
+            <summary>What do I get for free?</summary>
+            A four-page field guide, a copy-and-paste prompt, two versions of
+            the planning skill, an iPhone walkthrough and a desktop editing
+            skill. Your AI provider’s plan limits still apply.
+          </details>
+          <details>
+            <summary>Can I start with just a phone?</summary>
+            Yes. Paste the prompt into your AI chat. If your chat accepts
+            attachments, you can upload the PDF instead. For feedback on photos,
+            you’ll need a chat that can see images.
+          </details>
+          <details>
+            <summary>Will it edit my photos in a phone chat?</summary>
+            The editing skill needs a compatible computer with Python and the
+            listed dependencies. Keep your full-resolution files. A chat preview
+            can lose detail.
+          </details>
+          <details>
+            <summary>Does it work for land or commercial properties?</summary>
+            Yes. The planning guide adapts to the type of property. Give it a
+            map pin or a sketch and flag any areas you can’t access.
+          </details>
+          <a class="cta" href="#access">Get free access <b>↑</b></a>
+        </section>
+      </div>
+    </main>
+    <script>
+      let n = 0;
+      const tips = [
+        document.querySelector("#tip").textContent,
+        "Line up the window frames with the edge of your screen. Keep the kitchen opening visible on the left.",
+        "Zoom in on the windows after you shoot. If the trees disappear into white, take a darker frame from the same spot.",
+      ];
+      document.querySelectorAll(".demo button").forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            n = (n + (i ? 1 : 2)) % 3;
+            document.querySelector("#tip").textContent = tips[n];
+            document.querySelector("#step").textContent =
+              "0" + (n + 1) + " / 03";
+          })
+      );
+    </script>
+    <footer>
+      Josh Moore &nbsp; / &nbsp; itsjoshmoore.com <a href="/privacy">Privacy</a>
+    </footer>
+  </body>
+</html>
