@@ -28,6 +28,7 @@ import {
   SITE_ROUTES,
   type RouteSeo,
 } from "../shared/seo-routes.ts";
+import { structuredDataScript } from "../shared/structured-data.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(repoRoot, "dist", "public");
@@ -122,6 +123,13 @@ function renderRoute(shell: string, route: RouteSeo): string {
     /<meta property="og:description" content="[^"]*"\s*\/?>/,
     `<meta property="og:description" content="${attr(route.description)}" />`,
     "og:description",
+    route.file,
+  );
+  html = replaceOnce(
+    html,
+    /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
+    `<script type="application/ld+json">${structuredDataScript(route)}</script>`,
+    "structured data",
     route.file,
   );
 

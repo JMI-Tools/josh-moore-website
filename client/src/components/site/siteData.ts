@@ -1,5 +1,11 @@
 /** Shared site facts. Edit here, not in the header, footer or contact page. */
 
+/** The company Josh co-founded. Always written "Home Buyers", two words (Josh, 2026-12-02). */
+export const COMPANY = {
+  name: "Home and Neighbor Home Buyers",
+  url: "https://homeandneighborhomebuyers.com",
+} as const;
+
 export const SOCIAL_LINKS = [
   { platform: "instagram", url: "https://www.instagram.com/joshmooreinvests", icon: "/social-icons/instagram.png", label: "Instagram" },
   { platform: "tiktok", url: "https://www.tiktok.com/@joshmooreinvests", icon: "/social-icons/tiktok.png", label: "TikTok" },

@@ -78,10 +78,11 @@ export default function Home() {
               <span className="text-brand">impossible</span> real estate deals.
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-white/78 md:text-xl">
-              I'm Josh Moore, a real estate investor in Michigan. I use creative
-              finance to solve problems for homeowners and investors, on houses
-              and on commercial property, and turn deals that look impossible
-              into wins for everyone involved.
+              I'm Josh Moore, a West Michigan real estate investor and co-founder
+              of Home and Neighbor Home Buyers. I use creative finance to solve
+              problems for homeowners and investors, on houses and on commercial
+              property, and turn deals that look impossible into wins for everyone
+              involved.
             </p>
 
             <ul className="mt-9 grid gap-3 sm:grid-cols-2">

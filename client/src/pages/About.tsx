@@ -20,6 +20,7 @@ import {
   SectionHeading,
   SiteLayout,
 } from "@/components/site";
+import { COMPANY } from "@/components/site/siteData";
 import { useRouteSeo } from "@/hooks/useSeo";
 
 const values = [
@@ -132,9 +133,17 @@ export default function About() {
             />
             <div className="mt-8 space-y-5 text-[17px] leading-relaxed text-ink-soft">
               <p>
-                I'm Josh Moore, a creative real estate investor based in Michigan. I turn
-                complicated situations into deals that close, and I do it with creative
-                finance more often than with a bank.
+                I'm Josh Moore, a real estate investor in West Michigan and co-founder of{" "}
+                <a
+                  href={COMPANY.url}
+                  target="_blank"
+                  rel="noopener"
+                  className="font-semibold text-navy underline underline-offset-4 hover:text-brand-600"
+                >
+                  {COMPANY.name}
+                </a>
+                . I turn complicated situations into deals that close, and I do it with
+                creative finance more often than with a bank.
               </p>
               <p>
                 I didn't start here. I sold vacuums door to door in Arizona. I managed a
@@ -150,6 +159,11 @@ export default function About() {
                 contract, and I had to walk away from that one. Not long after, I walked out
                 of my first closing without having put a dollar of my own money into the
                 deal.
+              </p>
+              <p>
+                Today, at Home and Neighbor, my business partner and I buy houses straight
+                from sellers across West Michigan, often ones that need heavy work or come
+                with problems most buyers walk away from.
               </p>
               <p>
                 My approach is simple: find the financing structure that works for everyone

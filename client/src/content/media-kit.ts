@@ -70,10 +70,10 @@ export const storyChapters = [
 ] as const;
 
 export const shortBio =
-  "Josh Moore is a West Michigan real estate investor specializing in creative finance. His path has included door-to-door sales, a music career, sneaker resale, and a software company before real estate became his full-time work. He is a Six-Figure Creative Campus Award recipient and serves on the board of Addison North, supporting financial education and leadership development for underserved communities.";
+  "Josh Moore is a West Michigan real estate investor and co-founder of Home and Neighbor Home Buyers, specializing in creative finance. His path has included door-to-door sales, a music career, sneaker resale, and a software company before real estate became his full-time work. He is a Six-Figure Creative Campus Award recipient and serves on the board of Addison North, supporting financial education and leadership development for underserved communities.";
 
 export const fullBio =
-  "Josh Moore is a full-time real estate investor based in West Michigan, focused on creative finance and finding workable paths through complicated property deals. His entrepreneurial story began in door-to-door sales and moved through music, rare sneakers, and software. Known in music as Zipps McGee, he placed a full-page advertisement in the 2017 XXL Freshman issue, toured the United States with Project Pat from Three 6 Mafia, and organized his own small tour run in Japan through his own marketing, branding, and management. He then started a software company, landed its first major development client, and signed a deal with a huge six-figure backend. When that client ran out of money, the company began to unravel while his partner was seven months pregnant with their first daughter. As a stay-at-home dad, he turned his attention to real estate and made a promise to his partner: help carry the family while he built, and he would work toward giving her the choice to leave her job. The first closing became the foundation for his investing business. Today, Moore is a Six-Figure Creative Campus Award recipient and was named Best Seller Finance Strategist in West Michigan of 2026 by Best of Best Review. He also serves on the board of Addison North, where he helped create a free financial education and leadership curriculum for underserved communities.";
+  "Josh Moore is a full-time real estate investor based in West Michigan and co-founder of Home and Neighbor Home Buyers, focused on creative finance and finding workable paths through complicated property deals. His entrepreneurial story began in door-to-door sales and moved through music, rare sneakers, and software. Known in music as Zipps McGee, he placed a full-page advertisement in the 2017 XXL Freshman issue, toured the United States with Project Pat from Three 6 Mafia, and organized his own small tour run in Japan through his own marketing, branding, and management. He then started a software company, landed its first major development client, and signed a deal with a huge six-figure backend. When that client ran out of money, the company began to unravel while his partner was seven months pregnant with their first daughter. As a stay-at-home dad, he turned his attention to real estate and made a promise to his partner: help carry the family while he built, and he would work toward giving her the choice to leave her job. The first closing became the foundation for his investing business. Today, Moore is a Six-Figure Creative Campus Award recipient and was named Best Seller Finance Strategist in West Michigan of 2026 by Best of Best Review. He also serves on the board of Addison North, where he helped create a free financial education and leadership curriculum for underserved communities.";
 
 export const podcastLinks = [
   {
@@ -90,6 +90,42 @@ export const pressLinks = [
     type: "Editorial feature · November 18, 2026",
     title: "Michigan real estate is overdue for an image rehab",
     href: "https://www.theplaybookmb.com/stories/michigan-real-estate-investment",
+  },
+  {
+    publication: "Powerful Blueprints",
+    type: "Written interview · December 11, 2026",
+    title: "Josh Moore: CEO Edition Interview",
+    href: "https://www.powerfulblueprints.com/features/josh-moore-ceo-edition",
+  },
+  {
+    publication: "Rooted",
+    type: "Founder feature · December 10, 2026",
+    title: "Rooted Stories: Home and Neighbor Home Buyers",
+    href: "https://byrooted.co/rooted-stories-home-and-neighbor-home-buyers/",
+  },
+  {
+    publication: "DaHo Creative Hub",
+    type: "Founder feature · December 5, 2026",
+    title: "How One Founder Is Building a Real Estate Business After a Failed Startup",
+    href: "https://www.dahocreativehub.com/blogs/news/featured-founder-josh-moore-home-and-neighbor",
+  },
+  {
+    publication: "Leaders Perception",
+    type: "Written interview · November 23, 2026",
+    title: "Josh Moore on building a homebuying business in West Michigan",
+    href: "https://leadersperception.com/josh-moore-on-building-a-homebuying-business-in-west-michigan/",
+  },
+  {
+    publication: "Founder Stories Journal",
+    type: "Written interview · November 23, 2026",
+    title: "Josh Moore, Home and Neighbor HomeBuyers",
+    href: "https://founderstoriesjournal.com/josh-moore",
+  },
+  {
+    publication: "Entrepreneur Resources",
+    type: "Small business spotlight · November 21, 2026",
+    title: "Small Business Spotlight: Home and Neighbor HomeBuyers",
+    href: "https://www.entrepreneur-resources.net/small-business-spotlight-home-and-neighbor-homebuyers",
   },
   {
     publication: "Men’s Insider",

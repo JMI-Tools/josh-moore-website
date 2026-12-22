@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { LEGAL_LINE, NAV_LINKS, SOCIAL_LINKS } from "@/components/site/siteData";
+import { COMPANY, LEGAL_LINE, NAV_LINKS, SOCIAL_LINKS } from "@/components/site/siteData";
 import { SocialIcon } from "@/components/site/SocialIcon";
 
 const EXPLORE = NAV_LINKS.filter((l) => !["/", "/submit-deal", "/collaborate"].includes(l.href));
@@ -35,8 +35,17 @@ export default function Footer() {
               />
             </Link>
             <p className="mt-5 text-[15px] leading-relaxed text-white/70">
-              Real estate investor and creative finance operator in West Michigan.
-              Buying houses, multifamily, mobile home parks and RV parks, and
+              Real estate investor and creative finance operator in West Michigan,
+              and co-founder of{" "}
+              <a
+                href={COMPANY.url}
+                target="_blank"
+                rel="noopener"
+                className="text-white underline underline-offset-4 transition-colors hover:text-brand-100"
+              >
+                {COMPANY.name}
+              </a>
+              . Buying houses, multifamily, mobile home parks and RV parks, and
               showing the work along the way.
             </p>
             <ul className="mt-6 flex items-center gap-2">
