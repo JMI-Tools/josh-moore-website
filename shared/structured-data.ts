@@ -51,9 +51,9 @@ const person: Json = {
   image: `${SITE_ORIGIN}/media-kit/josh-current.jpg`,
   jobTitle: ["Real Estate Investor", "Co-Founder"],
   description:
-    `Josh Moore is a West Michigan real estate investor and co-founder of ${COMPANY.name}. He buys houses, multifamily, mobile home parks and RV parks, more often with creative finance than with a bank.`,
+    `Josh Moore is a West Michigan real estate investor and co-founder of ${COMPANY.name}. He specializes in creative finance and buys houses, multifamily, mobile home parks and RV parks.`,
   disambiguatingDescription:
-    `West Michigan real estate investor and co-founder of ${COMPANY.name}. A buyer, not a real estate agent.`,
+    `West Michigan real estate investor and co-founder of ${COMPANY.name}.`,
   worksFor: { "@id": COMPANY_ID },
   workLocation: {
     "@type": "Place",
