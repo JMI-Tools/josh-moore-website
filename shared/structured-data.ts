@@ -130,7 +130,7 @@ export function structuredDataFor(route: RouteSeo): Json {
         {
           ...person,
           award: [
-            "Best Seller Finance Strategist in West Michigan of 2026, Best of Best Review",
+            "Best Seller Finance Strategist in West Michigan, Best of Best Review",
             "Six-Figure Creative Campus Award",
           ],
           affiliation: {

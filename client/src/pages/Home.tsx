@@ -81,8 +81,7 @@ export default function Home() {
               I'm Josh Moore, a West Michigan real estate investor and co-founder
               of Home and Neighbor Home Buyers. I use creative finance to solve
               problems for homeowners and investors, on houses and on commercial
-              property, and turn deals that look impossible into wins for everyone
-              involved.
+              property.
             </p>
 
             <ul className="mt-9 grid gap-3 sm:grid-cols-2">
