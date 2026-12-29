@@ -213,7 +213,9 @@ function savedScroll(): number | null {
  *  - a link to the address already in the address bar replaces the entry instead of
  *    adding one, as a browser does for a plain link. While a page's file is on its
  *    way a second tap on the same link would otherwise leave a Back press that
- *    changes nothing. If that page is already on screen, it goes back to its top;
+ *    changes nothing;
+ *  - a link to the page already on screen goes to its top, also when the address differs
+ *    after the path (?fbclid=... from an ad) or another page was still on its way;
  *  - the scroll position is noted on the entry being left (see onAddressChange).
  * The title follows once the address has changed (see setTitleFor).
  */
@@ -226,9 +228,11 @@ const navigate: typeof browserNavigate = (to, options) => {
   }
   const same =
     target.pathname === here.pathname && target.search === here.search && target.hash === here.hash;
+  // Noted now: the call below can change which page is on screen.
+  const onScreen = target.pathname === shownPath;
   if (!same && !options?.replace) rememberScroll();
   browserNavigate(to, same ? { ...options, replace: true } : options);
-  if (same && target.pathname === shownPath) scrollToStart();
+  if (onScreen) scrollToStart();
 };
 
 /**
