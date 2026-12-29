@@ -48,10 +48,10 @@ function show(path: string): void {
  * The tab title follows the address, not the page on screen. Each page sets the same
  * title itself once it is drawn (hooks/useSeo.ts, from the same table); doing it here
  * as well, the moment the address has changed, means the two never disagree while a
- * page's file is on its way, so anything that reads the title after an address change
- * gets the right one. Never before the address changes: the browser files a title
- * under the history entry that is current, so setting it early renames the page
- * being left in the Back list and in History.
+ * page's file is on its way, so anything that reads the title once this code has
+ * handled the address change gets the right one. Never before the address changes:
+ * the browser files a title under the history entry that is current, so setting it
+ * early renames the page being left in the Back list and in History.
  */
 function setTitleFor(pathname: string): void {
   const route = routeFor(pathname);
@@ -61,6 +61,9 @@ function setTitleFor(pathname: string): void {
 function onAddressChange(event?: Event): void {
   const next = window.location.pathname;
   if (next === wantedPath && (next === shownPath || wait?.path === next)) return;
+  // The visitor has moved again. That cancels a page load that was under way, so a
+  // later page that will not load may ask for one of its own (see loadFromServer).
+  leaving = false;
   wantedPath = next;
   stopWaiting();
   setTitleFor(next);
@@ -269,8 +272,10 @@ let leaving = false;
  *
  * Replacing an address that has a # in it with itself is only a jump inside the page:
  * nothing loads, the browser reports an address change, and this code would be back
- * here at once, for ever. Reload handles that case. And whatever happens, ask once:
- * until the new page takes over there is nothing more this one can do.
+ * here at once, for ever. Reload handles that case. And ask only once for the same
+ * move: the flag holds until the visitor moves again (onAddressChange) or the page
+ * is thawed from the back-forward cache (onPageShow), either of which means the load
+ * that was asked for is no longer coming.
  */
 function loadFromServer(): void {
   if (leaving) return;
