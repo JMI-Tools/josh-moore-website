@@ -13,8 +13,17 @@ export async function setupVite(app: Express, server: Server) {
     allowedHosts: true as const,
   };
 
+  // vite.config.ts exports a function (the build needs to know which of its two
+  // builds is running). Spreading a function gives an empty object, so call it first.
+  const baseConfig = await viteConfig({
+    command: "serve",
+    mode: process.env.NODE_ENV ?? "development",
+    isSsrBuild: false,
+    isPreview: false,
+  });
+
   const vite = await createViteServer({
-    ...viteConfig,
+    ...baseConfig,
     configFile: false,
     server: serverOptions,
     appType: "custom",

@@ -343,11 +343,24 @@ export function queryNumber(key: string): number | null {
 /* ------------------------------------------------------------------ */
 
 /**
+ * The address the browser loaded this document at. It is cleared the first time a
+ * tool page opens, so it only ever answers "is this the page the visitor landed on".
+ */
+let landedOn: string | null = typeof window === "undefined" ? null : window.location.pathname;
+
+/**
  * In-app links keep the old scroll position, so a tool opened from the bottom of
  * another page would open at its bottom. Start every tool at the top.
+ *
+ * Not on the page the visitor landed on, though: its text is already on screen
+ * before the app mounts, and a visitor who has started reading must not be thrown
+ * back to the top when it does.
  */
 export function useScrollTopOnOpen() {
   useEffect(() => {
+    const isLandingPage = landedOn === window.location.pathname;
+    landedOn = null;
+    if (isLandingPage) return;
     if (!window.location.hash) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, []);
 }
