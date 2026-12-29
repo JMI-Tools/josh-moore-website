@@ -4,6 +4,7 @@ import { ArrowDown, ArrowRight, Check } from "lucide-react";
 import { CtaBand, PageHero, Reveal, Section, SectionHeading, SiteLayout } from "@/components/site";
 import { useRouteSeo, type RoutePath } from "@/hooks/useSeo";
 import { cn } from "@/lib/utils";
+import { LANDING_PATH } from "@/routes";
 import { TOOLS } from "./toolList";
 
 /* ------------------------------------------------------------------ */
@@ -343,10 +344,12 @@ export function queryNumber(key: string): number | null {
 /* ------------------------------------------------------------------ */
 
 /**
- * The address the browser loaded this document at. It is cleared the first time a
- * tool page opens, so it only ever answers "is this the page the visitor landed on".
+ * The address the browser loaded this document at (see LANDING_PATH: this file can
+ * load after a link was followed, so it must not read the address itself). It is
+ * cleared the first time a tool page opens, so it only ever answers "is this the
+ * page the visitor landed on".
  */
-let landedOn: string | null = typeof window === "undefined" ? null : window.location.pathname;
+let landedOn: string | null = LANDING_PATH;
 
 /**
  * In-app links keep the old scroll position, so a tool opened from the bottom of

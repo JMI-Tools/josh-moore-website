@@ -302,6 +302,27 @@ export function showBakedText(): void {
   style.textContent =
     '#root [style*="opacity:0;"],#root [style$="opacity:0"]{opacity:1!important;transform:none!important}';
   document.head.appendChild(style);
+  showBakedPictures();
+}
+
+/**
+ * Every picture in that text is a blank stand-in followed by the real tag inside a
+ * <noscript>, so that no picture downloads ahead of the app (holdBackImage in
+ * scripts/prerender-seo.ts). With no app coming to draw them, put the real ones in.
+ * A browser that runs JavaScript keeps what is inside <noscript> as plain text, so the
+ * tag is read back from that text.
+ */
+function showBakedPictures(): void {
+  document.querySelectorAll("#root img[data-stand-in]").forEach((standIn) => {
+    const kept = standIn.nextElementSibling;
+    if (!kept || kept.tagName !== "NOSCRIPT") return;
+    const holder = document.createElement("template");
+    holder.innerHTML = kept.textContent ?? "";
+    const picture = holder.content.querySelector("img");
+    if (!picture) return;
+    standIn.replaceWith(picture);
+    kept.remove();
+  });
 }
 
 /* ------------------------------------------------------------------ */

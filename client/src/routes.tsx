@@ -41,6 +41,16 @@ const LOADERS: Record<RoutePath, () => Promise<PageModule>> = {
   "/what-you-are-sitting-on": () => import("./pages/tools/SittingOn"),
 };
 
+/**
+ * The address the browser loaded this document at, or null at build time. This file
+ * is part of the core script, which runs before anything can change the address, so
+ * the value is right no matter when a page's own file arrives. A page file must not
+ * read the address for this itself: it may only load after a link has been followed,
+ * and would then take the page being opened for the page that was landed on.
+ */
+export const LANDING_PATH: string | null =
+  typeof window === "undefined" ? null : window.location.pathname;
+
 /** Pages that have finished loading, by route path. */
 const loaded = new Map<RoutePath, ComponentType>();
 /** Loads in flight, so two requests for one page share one download. */
