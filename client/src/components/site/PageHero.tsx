@@ -9,6 +9,7 @@ import { Reveal } from "./Reveal";
 export function PageHero({
   eyebrow,
   title,
+  subtitle,
   lede,
   actions,
   aside,
@@ -18,6 +19,8 @@ export function PageHero({
 }: {
   eyebrow?: string;
   title: ReactNode;
+  /** One short line directly under the headline. */
+  subtitle?: ReactNode;
   lede?: ReactNode;
   actions?: ReactNode;
   aside?: ReactNode;
@@ -53,6 +56,16 @@ export function PageHero({
             </span>
           )}
           <h1 className={cn("display-xl", dark ? "text-white" : "text-navy")}>{title}</h1>
+          {subtitle && (
+            <p
+              className={cn(
+                "mt-4 font-display text-2xl font-semibold leading-tight tracking-tight md:text-3xl",
+                dark ? "text-white/90" : "text-navy",
+              )}
+            >
+              {subtitle}
+            </p>
+          )}
           {lede && (
             <p
               className={cn(

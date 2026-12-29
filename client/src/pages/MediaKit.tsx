@@ -452,7 +452,11 @@ export default function MediaKit() {
             {mediaAssets.map((asset) => (
               <article key={asset.id}>
                 <a className="mk-vault-preview" href={asset.href} target="_blank" rel="noreferrer" aria-label={`View ${asset.label}`}>
-                  <img src={asset.href} alt={asset.label} loading="lazy" />
+                  <img
+                    src={asset.href}
+                    alt={/josh moore|\bJM\b/i.test(asset.label) ? asset.label : `Josh Moore, ${asset.label}`}
+                    loading="lazy"
+                  />
                 </a>
                 <div className="mk-vault-details">
                   <small>{asset.group} · {asset.format}</small>

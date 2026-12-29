@@ -86,7 +86,8 @@ export default function About() {
       <PageHero
         tone="navy"
         eyebrow="About"
-        title="Investor. Entrepreneur. Dad."
+        title="Josh Moore"
+        subtitle="Investor. Entrepreneur. Dad."
         lede="Creative real estate investor, problem solver, and deal maker in Michigan. I use creative finance to close deals the usual route walks away from, and I was building toward this long before the first closing."
         actions={
           <>
@@ -105,10 +106,12 @@ export default function About() {
           <div className="relative mx-auto max-w-md lg:max-w-none">
             <div className="overflow-hidden rounded-[2rem] shadow-lift">
               <img
-                src="/media-kit/assets/josh-moore-yellow-shirt.jpg"
+                src="/about/josh-moore-1152.webp"
+                srcSet="/about/josh-moore-640.webp 640w, /about/josh-moore-832.webp 832w, /about/josh-moore-1152.webp 1152w"
+                sizes="(min-width: 1024px) 700px, (min-width: 480px) 560px, 115vw"
                 alt="Josh Moore"
-                width={1279}
-                height={1280}
+                width={1152}
+                height={1153}
                 fetchPriority="high"
                 className="aspect-[4/5] w-full object-cover object-[22%_50%]"
               />

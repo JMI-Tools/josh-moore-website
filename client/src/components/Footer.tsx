@@ -14,6 +14,7 @@ const WORK_LINKS = [
 
 const FREE_LINKS = [
   { href: "/househackingguide", label: "House hacking guide" },
+  { href: "/tools", label: "Free calculators" },
   { href: "/resources", label: "Tools I use" },
   { href: "https://insiders.itsjoshmoore.com/courses/offers/3f5a5bf0-ec56-4752-ba1f-db9a1a4ab985", label: "Deal Finder Academy" },
 ];

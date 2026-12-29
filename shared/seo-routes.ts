@@ -61,7 +61,7 @@ export const SITE_ROUTES = [
     title: "Josh Moore | Creative Finance Real Estate Investor in Michigan",
     description:
       "West Michigan real estate investor Josh Moore, co-founder of Home and Neighbor Home Buyers, buys houses, multifamily and RV parks with creative finance.",
-    lastmod: "2026-12-22",
+    lastmod: "2026-12-28",
     changefreq: "weekly",
     priority: "1.0",
   },
@@ -91,7 +91,7 @@ export const SITE_ROUTES = [
     title: "About Josh Moore | Creative Real Estate Investor",
     description:
       "Josh Moore is a West Michigan real estate investor and co-founder of Home and Neighbor Home Buyers. His story, values and work in creative finance.",
-    lastmod: "2026-12-22",
+    lastmod: "2026-12-28",
     changefreq: "monthly",
     priority: "0.8",
   },
@@ -190,8 +190,8 @@ export const SITE_ROUTES = [
     file: "contractors.html",
     title: "Work With Us | Contractors and Trades | Josh Moore",
     description:
-      "Contractors, subs and tradesmen in Muskegon, Kent, Ottawa and Kalamazoo counties: tell us what you do and where you work, and we will call you when a job in your trade comes up.",
-    lastmod: "2026-09-28",
+      "Contractors, subs and tradesmen in Muskegon, Kent, Ottawa and Kalamazoo counties: tell us what you do and where you work, and we will call when a job comes up.",
+    lastmod: "2026-12-28",
     changefreq: "monthly",
     priority: "0.7",
   },
@@ -200,8 +200,8 @@ export const SITE_ROUTES = [
     file: "resources.html",
     title: "Resources for Real Estate Investors | Josh Moore",
     description:
-      "Tools and services Josh Moore recommends: investor-friendly insurance, hard money and construction lending, free West Michigan deal finder training, and AI tools.",
-    lastmod: "2026-09-28",
+      "Tools Josh Moore uses: free calculators, investor-friendly insurance, free West Michigan deal finder training and the software behind his content.",
+    lastmod: "2026-12-28",
     changefreq: "monthly",
     priority: "0.7",
   },

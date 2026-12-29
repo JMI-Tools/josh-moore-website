@@ -247,6 +247,7 @@ export default function HouseHackingGuide() {
           <div className="surface mt-10 overflow-hidden bg-navy">
             <iframe
               src={GUIDE_PDF}
+              loading="lazy"
               className="block w-full"
               style={{ height: "85vh", minHeight: "600px" }}
               title="Live In, Rent Smart: the house hacking guide by Josh Moore"

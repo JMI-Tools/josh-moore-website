@@ -87,7 +87,11 @@ function ExternalButton({
 }) {
   return (
     <Button asChild variant={variant}>
-      <a href={href} target="_blank" rel="noopener noreferrer">
+      <a
+        href={href}
+        target="_blank"
+        rel={href === DEAL_FINDER_URL ? "noopener noreferrer" : "sponsored noopener noreferrer"}
+      >
         {children}
         <ArrowUpRight />
       </a>

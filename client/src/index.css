@@ -11,7 +11,7 @@
   Grotesque (headlines, big numbers); Inter carries body and UI.
 */
 @theme {
-  --font-display: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-navy: #0a1e32;
