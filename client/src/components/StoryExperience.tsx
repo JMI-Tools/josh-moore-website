@@ -24,8 +24,11 @@ export default function StoryExperience({
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  // The build renders this page without a browser, where matchMedia does not exist.
   const [reduced, setReduced] = useState(
-    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () =>
+      typeof matchMedia === "function" &&
+      matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const active = run > 0;
   const time = progress * STORY_DURATION;
