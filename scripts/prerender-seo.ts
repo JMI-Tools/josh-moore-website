@@ -34,8 +34,8 @@
  * ask for it after it had downloaded and run itself, one after the other. So every
  * HTML file also gets <link rel="modulepreload"> tags for its own page's files, read
  * from the list `vite build` writes (dist/public/.vite/manifest.json), and the browser
- * fetches them at the same time as the main script. That list is deleted at the end
- * so it is never published.
+ * fetches them at the same time as the main script. That list is deleted when this
+ * script ends, whether it worked or not, so it is never published.
  *
  * Run: `tsx scripts/prerender-seo.ts` (wired into `pnpm build`, after both vite builds).
  */
@@ -480,9 +480,12 @@ async function main(): Promise<void> {
   console.log(
     `[prerender-seo] sitemap.xml         -> ${SITE_ROUTES.length} URLs`,
   );
-
-  // The file list has done its job. It must not be published with the site.
-  rmSync(manifestDir, { recursive: true, force: true });
 }
 
-await main();
+try {
+  await main();
+} finally {
+  // The file list must not be published with the site, or be left in dist/public by
+  // a run that failed part of the way through.
+  rmSync(manifestDir, { recursive: true, force: true });
+}

@@ -95,6 +95,23 @@ export function preloadRoute(pathname: string): Promise<void> {
   return pending;
 }
 
+/** True when the visitor has asked their browser to use less data. */
+export function savesData(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return connection?.saveData === true;
+}
+
+/**
+ * Start fetching several pages ahead of a likely visit (the phone menu has just
+ * opened, say). Quiet: a page that fails here is tried again when it is asked for.
+ * A visitor who has asked their browser to save data is left alone.
+ */
+export function preloadRoutes(paths: readonly string[]): void {
+  if (savesData()) return;
+  for (const path of paths) preloadRoute(path).catch(() => {});
+}
+
 /** Every route path, in the order the loaders are listed. */
 export const ROUTE_PATHS = Object.keys(LOADERS) as RoutePath[];
 
