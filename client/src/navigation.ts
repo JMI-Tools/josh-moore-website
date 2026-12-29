@@ -47,8 +47,11 @@ function show(path: string): void {
 /**
  * The tab title follows the address, not the page on screen. Each page sets the same
  * title itself once it is drawn (hooks/useSeo.ts, from the same table); doing it here
- * as well means the two never disagree while a page's file is on its way, so anything
- * that reads the title when the address changes gets the right one.
+ * as well, the moment the address has changed, means the two never disagree while a
+ * page's file is on its way, so anything that reads the title after an address change
+ * gets the right one. Never before the address changes: the browser files a title
+ * under the history entry that is current, so setting it early renames the page
+ * being left in the Back list and in History.
  */
 function setTitleFor(pathname: string): void {
   const route = routeFor(pathname);
@@ -89,7 +92,11 @@ function waitFor(path: string, pushed: boolean, scrollTo: number | null): void {
       stopWaiting();
       show(path);
       if (scrollTo !== null) {
-        window.requestAnimationFrame(() => window.scrollTo(window.scrollX, scrollTo));
+        // In one step. The site scrolls smoothly by default, which would make the page
+        // glide to the position instead of opening there.
+        window.requestAnimationFrame(() =>
+          window.scrollTo({ left: window.scrollX, top: scrollTo, behavior: "instant" as ScrollBehavior }),
+        );
       }
     },
     () => {
@@ -113,6 +120,17 @@ function giveUp(pushed: boolean): void {
   if (pushed) window.history.back();
 }
 
+/**
+ * Coming Back from another site, the browser may thaw this page exactly as it was
+ * left instead of loading it again. A page file it was waiting for then may never
+ * arrive, so do not sit out the rest of the stall timer: load the address now.
+ */
+function onPageShow(event: PageTransitionEvent): void {
+  if (!event.persisted) return;
+  leaving = false;
+  if (wait) giveUp(false);
+}
+
 function onOnline(): void {
   const next = window.location.pathname;
   if (!wait && next === wantedPath && next !== shownPath) {
@@ -130,6 +148,7 @@ function subscribe(listener: () => void): () => void {
   if (listeners.size === 0) {
     for (const event of ADDRESS_EVENTS) window.addEventListener(event, onAddressChange);
     window.addEventListener("online", onOnline);
+    window.addEventListener("pageshow", onPageShow);
     // Catch a change made between the first render and this subscription.
     onAddressChange();
   }
@@ -139,6 +158,7 @@ function subscribe(listener: () => void): () => void {
     if (listeners.size === 0) {
       for (const event of ADDRESS_EVENTS) window.removeEventListener(event, onAddressChange);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("pageshow", onPageShow);
     }
   };
 }
@@ -186,8 +206,8 @@ function savedScroll(): number | null {
  *    adding one, as a browser does for a plain link. While a page's file is on its
  *    way a second tap on the same link would otherwise leave a Back press that
  *    changes nothing;
- *  - the title is set before the address changes (see setTitleFor);
  *  - the scroll position is noted on the entry being left (see onAddressChange).
+ * The title follows once the address has changed (see setTitleFor).
  */
 const navigate: typeof browserNavigate = (to, options) => {
   const here = window.location;
@@ -199,7 +219,6 @@ const navigate: typeof browserNavigate = (to, options) => {
   const same =
     target.pathname === here.pathname && target.search === here.search && target.hash === here.hash;
   if (!same && !options?.replace) rememberScroll();
-  setTitleFor(target.pathname);
   browserNavigate(to, same ? { ...options, replace: true } : options);
 };
 
@@ -242,9 +261,22 @@ function writeRetry(path: string | null): boolean {
   }
 }
 
-/** Load the address in the address bar from the server, in place of this entry. */
+/** True once this page has asked the browser to load an address from the server. */
+let leaving = false;
+
+/**
+ * Load the address in the address bar from the server, in place of this entry.
+ *
+ * Replacing an address that has a # in it with itself is only a jump inside the page:
+ * nothing loads, the browser reports an address change, and this code would be back
+ * here at once, for ever. Reload handles that case. And whatever happens, ask once:
+ * until the new page takes over there is nothing more this one can do.
+ */
 function loadFromServer(): void {
-  window.location.replace(window.location.href);
+  if (leaving) return;
+  leaving = true;
+  if (window.location.href.includes("#")) window.location.reload();
+  else window.location.replace(window.location.href);
 }
 
 /**
@@ -268,8 +300,10 @@ async function refetchPageFiles(): Promise<void> {
 
 /**
  * The page asked for on the way in would not load. Fetch its files afresh and load
- * the page once more; if that was already done for this address, stop. Resolves to
- * true when a reload is under way.
+ * the page once more. If a retry was already made in this tab since the app last
+ * started, stop, whatever the address: a second page that fails gets no retry of its
+ * own, which is the price of a rule that can never turn into a reload loop. Resolves
+ * to true when a reload is under way.
  */
 export async function retryFirstLoad(): Promise<boolean> {
   const path = window.location.pathname;
@@ -296,13 +330,16 @@ export function clearRetry(): void {
  */
 export function showBakedText(): void {
   const id = "jm-show-baked-text";
-  if (document.getElementById(id)) return;
-  const style = document.createElement("style");
-  style.id = id;
-  style.textContent =
-    '#root [style*="opacity:0;"],#root [style$="opacity:0"]{opacity:1!important;transform:none!important}';
-  document.head.appendChild(style);
-  showBakedPictures();
+  if (!document.getElementById(id)) {
+    const style = document.createElement("style");
+    style.id = id;
+    style.textContent =
+      '#root [style*="opacity:0;"],#root [style$="opacity:0"]{opacity:1!important;transform:none!important}';
+    document.head.appendChild(style);
+  }
+  // Without a connection the pictures could not download and would show as broken
+  // marks, so they stay blank until this runs again with one.
+  if (window.navigator.onLine !== false) showBakedPictures();
 }
 
 /**
@@ -322,6 +359,18 @@ function showBakedPictures(): void {
     if (!picture) return;
     standIn.replaceWith(picture);
     kept.remove();
+  });
+}
+
+/**
+ * A frame in that text (the booking box on the contact page) was left without its
+ * address so it would not load twice, once here and once when the app starts. Only
+ * for a page whose app is not coming at all: give the frame its address.
+ */
+export function showBakedFrames(): void {
+  document.querySelectorAll<HTMLIFrameElement>("#root iframe[data-src]").forEach((frame) => {
+    const address = frame.getAttribute("data-src");
+    if (address) frame.src = address;
   });
 }
 
@@ -357,10 +406,15 @@ type IdleWindow = Window & {
   requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
 };
 
+/**
+ * Run something when the browser has a quiet moment. Safari cannot say when that is,
+ * so there it is a short pause instead: long enough to let a tap or a scroll through
+ * between two page files, short enough that all of them are in within a few seconds.
+ */
 function whenIdle(callback: () => void): void {
   const idle = (window as IdleWindow).requestIdleCallback;
   if (idle) idle.call(window, callback, { timeout: 4000 });
-  else window.setTimeout(callback, 1500);
+  else window.setTimeout(callback, 50);
 }
 
 let warming = false;

@@ -10,6 +10,7 @@ import { getLoginUrl } from "./const";
 import {
   clearRetry,
   retryFirstLoad,
+  showBakedFrames,
   showBakedText,
   useShownLocation,
   warmUpOtherRoutes,
@@ -99,6 +100,7 @@ async function start(): Promise<void> {
     // That was already tried. Leave the text that came with the HTML on screen, all
     // of it. Its links are plain links, so the rest of the site is one tap away.
     showBakedText();
+    showBakedFrames();
     // After a reload, Back and Forward between addresses this tab reached without a
     // page load only change the address bar. With no app to act on that, load the
     // new address. (A jump to a heading on this page fires the same event; skip it.)
