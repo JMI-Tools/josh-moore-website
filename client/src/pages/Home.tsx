@@ -254,7 +254,10 @@ export default function Home() {
                 <Link href="/collaborate">Work with me</Link>
               </Button>
               <Button asChild variant="ghost">
-                <Link href="/tools">Free calculators</Link>
+                <Link href="/tools">
+                  Free calculators
+                  <ArrowRight />
+                </Link>
               </Button>
             </div>
           </Reveal>

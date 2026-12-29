@@ -190,7 +190,7 @@ export const SITE_ROUTES = [
     file: "contractors.html",
     title: "Work With Us | Contractors and Trades | Josh Moore",
     description:
-      "Contractors, subs and tradesmen in Muskegon, Kent, Ottawa and Kalamazoo counties: tell us what you do and where you work, and we will call when a job comes up.",
+      "Contractors, subs and tradesmen in Muskegon, Kent, Ottawa and Kalamazoo counties: tell us what you do and where you work, and we reach out when a job comes up.",
     lastmod: "2026-12-28",
     changefreq: "monthly",
     priority: "0.7",

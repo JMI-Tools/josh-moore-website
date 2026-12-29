@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { BookOpen, Calculator, Check, Download } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -90,6 +91,31 @@ function GuideCover() {
 
 export default function HouseHackingGuide() {
   useRouteSeo("/househackingguide");
+
+  // The guide is a 19 MB PDF. Give the frame its address only once it is close to
+  // the screen. The browser's own lazy loading starts thousands of pixels early on
+  // a desktop, which pulled the whole file down for visitors who never scrolled.
+  const pdfFrame = useRef<HTMLDivElement>(null);
+  const [pdfNear, setPdfNear] = useState(false);
+  useEffect(() => {
+    const el = pdfFrame.current;
+    if (!el) return;
+    if (!("IntersectionObserver" in window)) {
+      setPdfNear(true);
+      return;
+    }
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setPdfNear(true);
+          watcher.disconnect();
+        }
+      },
+      { rootMargin: "300px" },
+    );
+    watcher.observe(el);
+    return () => watcher.disconnect();
+  }, []);
 
   return (
     <SiteLayout>
@@ -244,9 +270,9 @@ export default function HouseHackingGuide() {
           </div>
         </Reveal>
         <Reveal delay={0.1}>
-          <div className="surface mt-10 overflow-hidden bg-navy">
+          <div ref={pdfFrame} className="surface mt-10 overflow-hidden bg-navy">
             <iframe
-              src={GUIDE_PDF}
+              src={pdfNear ? GUIDE_PDF : undefined}
               loading="lazy"
               className="block w-full"
               style={{ height: "85vh", minHeight: "600px" }}

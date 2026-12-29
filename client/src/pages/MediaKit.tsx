@@ -22,6 +22,13 @@ import StoryExperience from "@/components/StoryExperience";
 import "./media-kit.css";
 import mediaAssets from "@/content/media-assets.json";
 
+/** Alt text for a press kit asset. It names Josh; the visible caption stays as written. */
+function assetAlt(label: string): string {
+  if (/josh moore/i.test(label)) return label;
+  const rest = /^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
+  return `Josh Moore, ${rest}`;
+}
+
 export default function MediaKit() {
   useRouteSeo("/mediakit");
   const [experienceRun, setExperienceRun] = useState(0);
@@ -454,7 +461,7 @@ export default function MediaKit() {
                 <a className="mk-vault-preview" href={asset.href} target="_blank" rel="noreferrer" aria-label={`View ${asset.label}`}>
                   <img
                     src={asset.href}
-                    alt={/josh moore|\bJM\b/i.test(asset.label) ? asset.label : `Josh Moore, ${asset.label}`}
+                    alt={assetAlt(asset.label)}
                     loading="lazy"
                   />
                 </a>
