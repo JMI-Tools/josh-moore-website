@@ -28,9 +28,18 @@
  * browser still mounts the app with createRoot, which swaps the baked markup for the
  * live app in one step, so nothing changes for a visitor once JavaScript has loaded.
  *
+ * The page's script
+ * -----------------
+ * Each page's code is its own file (client/src/routes.tsx). The main script would only
+ * ask for it after it had downloaded and run itself, one after the other. So every
+ * HTML file also gets <link rel="modulepreload"> tags for its own page's files, read
+ * from the list `vite build` writes (dist/public/.vite/manifest.json), and the browser
+ * fetches them at the same time as the main script. That list is deleted when this
+ * script ends, whether it worked or not, so it is never published.
+ *
  * Run: `tsx scripts/prerender-seo.ts` (wired into `pnpm build`, after both vite builds).
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -44,6 +53,10 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const outDir = path.join(repoRoot, "dist", "public");
 const shellPath = path.join(outDir, "index.html");
 const serverEntry = path.join(repoRoot, "dist", "server", "entry-server.js");
+const clientRoot = path.join(repoRoot, "client");
+const routesSource = path.join(clientRoot, "src", "routes.tsx");
+const manifestDir = path.join(outDir, ".vite");
+const manifestPath = path.join(manifestDir, "manifest.json");
 
 /** A page with less visible text than this did not render properly. */
 const MIN_WORDS = 150;
@@ -55,7 +68,7 @@ const MIN_WORDS = 150;
  */
 const MIN_BODY_WORDS = 60;
 
-type RenderPage = (routePath: string) => string;
+type RenderPage = (routePath: string) => string | Promise<string>;
 
 /** Load the build-time renderer that `vite build --ssr src/entry-server.tsx` made. */
 async function loadRenderer(): Promise<RenderPage> {
@@ -101,10 +114,13 @@ function withoutHeaderAndFooter(markup: string): string {
  * that throws, falls through to the 404 view, or renders an empty shell would
  * otherwise deploy quietly and hand crawlers a blank page again.
  */
-function renderMarkup(render: RenderPage, route: RouteSeo): { markup: string; words: number } {
+async function renderMarkup(
+  render: RenderPage,
+  route: RouteSeo,
+): Promise<{ markup: string; words: number }> {
   let markup: string;
   try {
-    markup = render(route.path);
+    markup = await render(route.path);
   } catch (error) {
     const reason = error instanceof Error ? error.stack ?? error.message : String(error);
     throw new Error(`[prerender-seo] Route "${route.path}" failed to render: ${reason}`);
@@ -193,6 +209,121 @@ function disarm(markup: string): string {
     .replace(/<form\b/gi, '<form method="dialog"');
 }
 
+/** One entry of the file list `vite build` writes. Only the fields used here. */
+interface ManifestEntry {
+  file: string;
+  isEntry?: boolean;
+  isDynamicEntry?: boolean;
+  /** Keys of the entries this one needs before it can run. */
+  imports?: string[];
+}
+type Manifest = Record<string, ManifestEntry>;
+
+function loadManifest(): Manifest {
+  if (!existsSync(manifestPath)) {
+    throw new Error(
+      `[prerender-seo] ${manifestPath} is missing. It is written by "vite build" ` +
+        `(build.manifest in vite.config.ts) and deleted by this script, so run the ` +
+        `whole build again (pnpm build does it in the right order).`,
+    );
+  }
+  return JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
+}
+
+/** An entry's own file and every file it needs first, needed-first, without repeats. */
+function filesFor(manifest: Manifest, key: string, into: string[] = [], seen = new Set<string>()): string[] {
+  if (seen.has(key)) return into;
+  seen.add(key);
+  const entry = manifest[key];
+  if (!entry) {
+    throw new Error(`[prerender-seo] The build's file list has no entry "${key}".`);
+  }
+  for (const needed of entry.imports ?? []) filesFor(manifest, needed, into, seen);
+  if (!into.includes(entry.file)) into.push(entry.file);
+  return into;
+}
+
+/**
+ * Which source file holds each route's page, read from the loader map in
+ * client/src/routes.tsx (lines shaped  "/path": () => import("./pages/File"), ).
+ * Keyed the way the build's file list is: relative to client/, forward slashes.
+ */
+function pageSources(): Map<string, string> {
+  const source = readFileSync(routesSource, "utf8");
+  const sources = new Map<string, string>();
+  for (const match of source.matchAll(/^\s*"([^"]+)":\s*\(\)\s*=>\s*import\("([^"]+)"\)/gm)) {
+    const [, routePath, specifier] = match;
+    const base = path.resolve(path.dirname(routesSource), specifier);
+    const file = [base, `${base}.tsx`, `${base}.ts`].find(
+      (candidate) => path.extname(candidate) !== "" && existsSync(candidate),
+    );
+    if (!file) {
+      throw new Error(
+        `[prerender-seo] client/src/routes.tsx loads "${specifier}" for "${routePath}", ` +
+          `but no such .tsx or .ts file exists.`,
+      );
+    }
+    sources.set(routePath, path.relative(clientRoot, file).split(path.sep).join("/"));
+  }
+  return sources;
+}
+
+/**
+ * For every route, the <link rel="modulepreload"> tags for the script files its page
+ * needs beyond the ones the shell already asks for. Refuses to continue if a route
+ * cannot be matched to a file, because that page would quietly go back to fetching
+ * its code one file after another.
+ */
+function buildPreloadTags(shell: string): Map<string, string> {
+  const manifest = loadManifest();
+  const mainKeys = Object.keys(manifest).filter((key) => manifest[key].isEntry);
+  if (mainKeys.length !== 1) {
+    throw new Error(
+      `[prerender-seo] Expected exactly 1 main script in the build's file list, found ${mainKeys.length}.`,
+    );
+  }
+  const alreadyAsked = new Set(filesFor(manifest, mainKeys[0]));
+  for (const file of alreadyAsked) {
+    if (!shell.includes(`"/${file}"`)) {
+      throw new Error(
+        `[prerender-seo] dist/public/index.html does not ask for /${file}, which the main ` +
+          `script needs. The build's file list and the HTML it wrote do not match.`,
+      );
+    }
+  }
+
+  const sources = pageSources();
+  const tags = new Map<string, string>();
+  for (const route of SITE_ROUTES) {
+    const key = sources.get(route.path);
+    if (!key) {
+      throw new Error(
+        `[prerender-seo] Could not find the loader for "${route.path}" in client/src/routes.tsx. ` +
+          `Keep each line in the shape  "/path": () => import("./pages/File"),`,
+      );
+    }
+    if (!manifest[key]?.isDynamicEntry) {
+      throw new Error(
+        `[prerender-seo] "${key}" (the page for "${route.path}") is not a separate script ` +
+          `in the build's file list. Pages must be loaded with import() in client/src/routes.tsx only.`,
+      );
+    }
+    const files = filesFor(manifest, key).filter((file) => !alreadyAsked.has(file));
+    for (const file of files) {
+      if (!/^assets\/[^/]+\.js$/.test(file) || !existsSync(path.join(outDir, file))) {
+        throw new Error(
+          `[prerender-seo] "${route.path}" needs "${file}", which is not a script under dist/public/assets.`,
+        );
+      }
+    }
+    tags.set(
+      route.path,
+      files.map((file) => `<link rel="modulepreload" crossorigin href="/${attr(file)}">`).join("\n    "),
+    );
+  }
+  return tags;
+}
+
 /** Escape a value for use inside a double-quoted HTML attribute. */
 function attr(value: string): string {
   return value
@@ -240,7 +371,10 @@ function replaceOnce(
   return html.replace(pattern, () => replacement);
 }
 
-function renderRoute(shell: string, route: RouteSeo, markup: string): string {
+/** The tag `vite build` writes for the main script. */
+const MAIN_SCRIPT = /<script type="module" crossorigin src="\/assets\/[^"]+\.js"><\/script>/;
+
+function renderRoute(shell: string, route: RouteSeo, markup: string, preloadTags: string): string {
   const url = canonicalUrl(route.path);
   let html = shell;
 
@@ -304,6 +438,18 @@ function renderRoute(shell: string, route: RouteSeo, markup: string): string {
     route.file,
   );
 
+  // Right after the main script, so the browser asks for all of them together.
+  if (preloadTags) {
+    const mainScript = html.match(MAIN_SCRIPT)?.[0] ?? "";
+    html = replaceOnce(
+      html,
+      MAIN_SCRIPT,
+      `${mainScript}\n    ${preloadTags}`,
+      "main script",
+      route.file,
+    );
+  }
+
   return html;
 }
 
@@ -332,8 +478,8 @@ function buildSitemap(): string {
 /**
  * Belt-and-braces for the route list.
  *
- * App.tsx generates its <Switch> from SITE_ROUTES and its component map is typed by
- * `RoutePath`, so the normal way of adding a route cannot drift. This catches the
+ * App.tsx generates its <Switch> from SITE_ROUTES and the page map in routes.tsx is
+ * typed by `RoutePath`, so the normal way of adding a route cannot drift. This catches the
  * abnormal way: someone hand-writing a literal <Route path="/newsletter"> that has no
  * table entry, and therefore no prerendered file — which would work under `vite dev`
  * (it has its own SPA fallback) and hard-404 in production.
@@ -364,6 +510,7 @@ async function main(): Promise<void> {
 
   const shell = readFileSync(shellPath, "utf8");
   const render = await loadRenderer();
+  const preloadTags = buildPreloadTags(shell);
 
   const root = SITE_ROUTES.find((r) => r.path === "/");
   if (!root || root.file !== "index.html") {
@@ -384,8 +531,12 @@ async function main(): Promise<void> {
       throw new Error(`[prerender-seo] Refusing to write outside dist/public: ${route.file}`);
     }
 
-    const { markup, words } = renderMarkup(render, route);
-    writeFileSync(target, renderRoute(shell, route, markup), "utf8");
+    const { markup, words } = await renderMarkup(render, route);
+    writeFileSync(
+      target,
+      renderRoute(shell, route, markup, preloadTags.get(route.path) ?? ""),
+      "utf8",
+    );
     console.log(
       `[prerender-seo] ${route.path.padEnd(26)} -> dist/public/${route.file.padEnd(30)} ${String(words).padStart(5)} words`,
     );
@@ -397,4 +548,10 @@ async function main(): Promise<void> {
   );
 }
 
-await main();
+try {
+  await main();
+} finally {
+  // The file list must not be published with the site, or be left in dist/public by
+  // a run that failed part of the way through.
+  rmSync(manifestDir, { recursive: true, force: true });
+}

@@ -1,0 +1,388 @@
+import { getRoute } from "@shared/seo-routes";
+import { useSyncExternalStore } from "react";
+import { navigate as browserNavigate } from "wouter/use-browser-location";
+import { isRouteReady, preloadRoute, routeFor, ROUTE_PATHS, savesData } from "./routes";
+
+/**
+ * Browser-only glue between the address bar and the on-demand pages in routes.tsx.
+ *
+ * Pages draw their own header and footer, so a "loading" placeholder between two
+ * pages would blank the whole screen. Instead the router is told about a new address
+ * only once that page's code has arrived: the address bar changes at once, the page
+ * already on screen stays put, and then the new page replaces it in one step.
+ * Everything that asks the router where it is (the active menu item, each page's
+ * description, the calculators' jump to the top) therefore always agrees with the
+ * page that is actually on screen.
+ */
+
+/** The path of the page on screen. It trails the address bar while a page loads. */
+let shownPath = typeof window === "undefined" ? "/" : window.location.pathname;
+/** The path the visitor asked for most recently. */
+let wantedPath = shownPath;
+const listeners = new Set<() => void>();
+
+/**
+ * How long a page's file may take before the address is loaded from the server
+ * instead. Long on purpose: on a slow connection busy with pictures a file can take
+ * several seconds and still arrive, and waiting for it beats starting over. This is
+ * for a request that has hung, where a fresh page load at least shows the browser
+ * working and may get through.
+ */
+const STALL_MS = 15000;
+
+/** The page being waited for, if any. Replaced or cleared when the visitor moves on. */
+type Wait = { path: string; timer: number };
+let wait: Wait | null = null;
+
+function stopWaiting(): void {
+  if (wait) window.clearTimeout(wait.timer);
+  wait = null;
+}
+
+function show(path: string): void {
+  shownPath = path;
+  listeners.forEach((listener) => listener());
+}
+
+/**
+ * The tab title follows the address, not the page on screen. Each page sets the same
+ * title itself once it is drawn (hooks/useSeo.ts, from the same table); doing it here
+ * as well means the two never disagree while a page's file is on its way, so anything
+ * that reads the title when the address changes gets the right one.
+ */
+function setTitleFor(pathname: string): void {
+  const route = routeFor(pathname);
+  if (route) document.title = getRoute(route).title;
+}
+
+function onAddressChange(event?: Event): void {
+  const next = window.location.pathname;
+  if (next === wantedPath && (next === shownPath || wait?.path === next)) return;
+  wantedPath = next;
+  stopWaiting();
+  setTitleFor(next);
+  if (next === shownPath) return;
+
+  if (isRouteReady(next)) {
+    show(next);
+    return;
+  }
+  // Back or Forward to a page that still has to load: the browser puts the scroll
+  // position back right now, against the page that is still on screen, which may be
+  // shorter. Keep the position saved for this entry and apply it to the right page.
+  const scrollTo = event?.type === "popstate" ? savedScroll() : null;
+  waitFor(next, event?.type === "pushState", scrollTo);
+}
+
+function waitFor(path: string, pushed: boolean, scrollTo: number | null): void {
+  const ticket: Wait = {
+    path,
+    timer: window.setTimeout(() => {
+      if (wait === ticket) giveUp(pushed);
+    }, STALL_MS),
+  };
+  wait = ticket;
+  preloadRoute(path).then(
+    () => {
+      // The visitor may have gone somewhere else while this page was loading.
+      if (wait !== ticket) return;
+      stopWaiting();
+      show(path);
+      if (scrollTo !== null) {
+        window.requestAnimationFrame(() => window.scrollTo(window.scrollX, scrollTo));
+      }
+    },
+    () => {
+      if (wait === ticket) giveUp(pushed);
+    },
+  );
+}
+
+/**
+ * The page asked for did not arrive. With a connection, load the address from the
+ * server. Without one that would swap the page being read for the browser's
+ * "no internet" page, so keep it: a link's new address is taken back, and after
+ * Back or Forward the page loads when the connection returns (see onOnline).
+ */
+function giveUp(pushed: boolean): void {
+  stopWaiting();
+  if (window.navigator.onLine !== false) {
+    loadFromServer();
+    return;
+  }
+  if (pushed) window.history.back();
+}
+
+function onOnline(): void {
+  const next = window.location.pathname;
+  if (!wait && next === wantedPath && next !== shownPath) {
+    if (isRouteReady(next)) show(next);
+    else waitFor(next, false, null);
+  }
+  warmUpOtherRoutes();
+}
+
+// wouter makes history.pushState and history.replaceState announce themselves with
+// events of the same name. This is the same set of events its own hook listens to.
+const ADDRESS_EVENTS = ["popstate", "pushState", "replaceState", "hashchange"];
+
+function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) {
+    for (const event of ADDRESS_EVENTS) window.addEventListener(event, onAddressChange);
+    window.addEventListener("online", onOnline);
+    // Catch a change made between the first render and this subscription.
+    onAddressChange();
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      for (const event of ADDRESS_EVENTS) window.removeEventListener(event, onAddressChange);
+      window.removeEventListener("online", onOnline);
+    }
+  };
+}
+
+const getShownPath = (): string => shownPath;
+
+/* ------------------------------------------------------------------ */
+/* Moving to another address                                           */
+/* ------------------------------------------------------------------ */
+
+/** Where a history entry keeps the scroll position its page was left at. */
+const SCROLL_KEY = "jmScrollY";
+
+/**
+ * Note the scroll position on the history entry being left, without telling the
+ * router (the prototype's replaceState is the browser's own; wouter only wraps the
+ * one on the history object). Only when the page on screen belongs to this entry.
+ */
+function rememberScroll(): void {
+  if (window.location.pathname !== shownPath) return;
+  try {
+    const state: unknown = window.history.state;
+    if (state !== null && (typeof state !== "object" || Array.isArray(state))) return;
+    History.prototype.replaceState.call(
+      window.history,
+      { ...(state as Record<string, unknown> | null), [SCROLL_KEY]: Math.round(window.scrollY) },
+      "",
+      // No address given: the entry keeps the one it has.
+    );
+  } catch {
+    // Browsers cap how often history may be written. Losing one note is harmless.
+  }
+}
+
+function savedScroll(): number | null {
+  const state: unknown = window.history.state;
+  if (state === null || typeof state !== "object") return null;
+  const y = (state as Record<string, unknown>)[SCROLL_KEY];
+  return typeof y === "number" ? y : null;
+}
+
+/**
+ * What links call. The same as wouter's own, except:
+ *  - a link to the address already in the address bar replaces the entry instead of
+ *    adding one, as a browser does for a plain link. While a page's file is on its
+ *    way a second tap on the same link would otherwise leave a Back press that
+ *    changes nothing;
+ *  - the title is set before the address changes (see setTitleFor);
+ *  - the scroll position is noted on the entry being left (see onAddressChange).
+ */
+const navigate: typeof browserNavigate = (to, options) => {
+  const here = window.location;
+  const target = new URL(String(to), here.href);
+  if (target.origin !== here.origin) {
+    browserNavigate(to, options);
+    return;
+  }
+  const same =
+    target.pathname === here.pathname && target.search === here.search && target.hash === here.hash;
+  if (!same && !options?.replace) rememberScroll();
+  setTitleFor(target.pathname);
+  browserNavigate(to, same ? { ...options, replace: true } : options);
+};
+
+/** Location hook for wouter's <Router hook={...}>. Used in main.tsx only. */
+export function useShownLocation(): [string, typeof navigate] {
+  return [useSyncExternalStore(subscribe, getShownPath, getShownPath), navigate];
+}
+
+/* ------------------------------------------------------------------ */
+/* A page file that will not load                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * After a new version of the site goes out, a tab left open on the old one asks for
+ * page files that no longer exist. The fix is to load the address the visitor asked
+ * for from the server, which brings the new version with it.
+ *
+ * If the page that load brings cannot fetch its own file either, it gets one more
+ * try (retryFirstLoad) and then stops, so a file that is truly gone cannot turn into
+ * an endless reload.
+ */
+const RETRY_KEY = "jm:page-reload";
+
+function readRetry(): string | null | undefined {
+  try {
+    return window.sessionStorage.getItem(RETRY_KEY);
+  } catch {
+    // Storage is switched off. undefined tells the caller no mark can be kept.
+    return undefined;
+  }
+}
+
+function writeRetry(path: string | null): boolean {
+  try {
+    if (path === null) window.sessionStorage.removeItem(RETRY_KEY);
+    else window.sessionStorage.setItem(RETRY_KEY, path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Load the address in the address bar from the server, in place of this entry. */
+function loadFromServer(): void {
+  window.location.replace(window.location.href);
+}
+
+/**
+ * Fetch this page's script files again, past the browser's own copies. Files under
+ * /assets are served with a one-year "never changes" header, and that header can
+ * also land on a "not found" answer: a tab that asked for a file while another
+ * release was live keeps that answer, and a plain reload would reuse it for a year
+ * even after the file is back. Asking again replaces the kept answer.
+ */
+async function refetchPageFiles(): Promise<void> {
+  const links = document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]');
+  const fetches = Array.from(links, (link) =>
+    fetch(link.href, { cache: "reload" }).then((response) => response.arrayBuffer()),
+  );
+  // Never hold the reload for long: it is the retry that matters.
+  await Promise.race([
+    Promise.allSettled(fetches),
+    new Promise((resolve) => window.setTimeout(resolve, 4000)),
+  ]);
+}
+
+/**
+ * The page asked for on the way in would not load. Fetch its files afresh and load
+ * the page once more; if that was already done for this address, stop. Resolves to
+ * true when a reload is under way.
+ */
+export async function retryFirstLoad(): Promise<boolean> {
+  const path = window.location.pathname;
+  // Without storage there is no way to know a retry already happened, so do not risk it.
+  if (readRetry() !== null) return false;
+  if (!writeRetry(path)) return false;
+  await refetchPageFiles();
+  window.location.reload();
+  return true;
+}
+
+/** The app is up. Forget any earlier retry so a later failure gets its one retry too. */
+export function clearRetry(): void {
+  if (readRetry()) writeRetry(null);
+}
+
+/**
+ * The text that came with the HTML includes blocks that fade in on scroll, baked in
+ * their hidden starting state, so until the app starts most of a page is invisible.
+ * When the app cannot start (or is taking far too long), show that text. This is the
+ * rule client/index.html has inside <noscript>. It only matches styles written the
+ * way the build writes them (no space after the colon); the app itself writes
+ * "opacity: 0", so the rule does nothing once the app has replaced the baked text.
+ */
+export function showBakedText(): void {
+  const id = "jm-show-baked-text";
+  if (document.getElementById(id)) return;
+  const style = document.createElement("style");
+  style.id = id;
+  style.textContent =
+    '#root [style*="opacity:0;"],#root [style$="opacity:0"]{opacity:1!important;transform:none!important}';
+  document.head.appendChild(style);
+}
+
+/* ------------------------------------------------------------------ */
+/* Fetching pages ahead of a visit                                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A press or touch on a link to one of our pages starts that page's download, a
+ * moment before the click that follows it. For a mouse, so does pointing at the link
+ * or reaching it with the keyboard, unless the visitor asked their browser to save data.
+ */
+function onLinkIntent(event: Event): void {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const link = target.closest("a[href]");
+  if (!(link instanceof HTMLAnchorElement)) return;
+  if (link.origin !== window.location.origin || link.hasAttribute("download")) return;
+  if (link.target && link.target !== "_self") return;
+  // A failure is dealt with if the visitor does follow the link.
+  preloadRoute(link.pathname).catch(() => {});
+}
+
+export function watchLinks(): void {
+  const quiet = { capture: true, passive: true };
+  document.addEventListener("pointerdown", onLinkIntent, quiet);
+  if (savesData()) return;
+  document.addEventListener("mouseover", onLinkIntent, quiet);
+  document.addEventListener("focusin", onLinkIntent, quiet);
+}
+
+type IdleWindow = Window & {
+  requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+};
+
+function whenIdle(callback: () => void): void {
+  const idle = (window as IdleWindow).requestIdleCallback;
+  if (idle) idle.call(window, callback, { timeout: 4000 });
+  else window.setTimeout(callback, 1500);
+}
+
+let warming = false;
+let warmAgain = false;
+
+/**
+ * Once the first page has finished loading and the browser has nothing to do, fetch
+ * the other pages one at a time so moving around the site is instant. A visitor who
+ * has asked their browser to save data is left alone: their pages load when asked for.
+ * Stops when the connection drops and starts again when it returns (onOnline).
+ */
+export function warmUpOtherRoutes(): void {
+  if (savesData()) return;
+  if (warming) {
+    warmAgain = true;
+    return;
+  }
+  if (window.navigator.onLine === false) return;
+
+  const queue = ROUTE_PATHS.filter((path) => !isRouteReady(path));
+  if (queue.length === 0) return;
+  warming = true;
+  const finish = (): void => {
+    warming = false;
+    if (warmAgain) {
+      warmAgain = false;
+      warmUpOtherRoutes();
+    }
+  };
+  const next = (): void => {
+    const path = queue.shift();
+    if (!path) {
+      finish();
+      return;
+    }
+    // A page that fails here is not a problem yet. It is tried again when asked for.
+    preloadRoute(path).then(
+      () => whenIdle(next),
+      () => (window.navigator.onLine === false ? finish() : whenIdle(next)),
+    );
+  };
+  const start = (): void => whenIdle(next);
+
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start, { once: true });
+}

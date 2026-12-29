@@ -4,6 +4,7 @@ import { ArrowRight, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NAV_LINKS } from "@/components/site/siteData";
 import { cn } from "@/lib/utils";
+import { preloadRoutes } from "@/routes";
 
 export default function Header() {
   const [location] = useLocation();
@@ -30,6 +31,12 @@ export default function Header() {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKey);
     };
+  }, [open]);
+
+  // The sheet is open, so one of its links is about to be tapped. Each page's code
+  // loads on demand (routes.tsx); start on these now so the tap does not have to wait.
+  useEffect(() => {
+    if (open) preloadRoutes(NAV_LINKS.map((link) => link.href));
   }, [open]);
 
   const isActive = (href: string) =>
