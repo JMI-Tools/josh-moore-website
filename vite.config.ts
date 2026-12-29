@@ -7,7 +7,10 @@ import { defineConfig } from "vite";
 // added ~370KB of inline script to every page and nothing on the site uses them.
 const plugins = [react(), tailwindcss()];
 
-export default defineConfig({
+// `vite build` makes the site in dist/public. `vite build --ssr src/entry-server.tsx`
+// makes the build-time page renderer in dist/server, which scripts/prerender-seo.ts
+// loads and which is never deployed (Vercel only publishes dist/public).
+export default defineConfig(({ isSsrBuild }) => ({
   plugins,
   resolve: {
     alias: {
@@ -20,8 +23,10 @@ export default defineConfig({
   root: path.resolve(import.meta.dirname, "client"),
   publicDir: path.resolve(import.meta.dirname, "client", "public"),
   build: {
-    outDir: path.resolve(import.meta.dirname, "dist/public"),
+    outDir: path.resolve(import.meta.dirname, isSsrBuild ? "dist/server" : "dist/public"),
     emptyOutDir: true,
+    // The renderer bundle needs none of client/public (logos, PDFs, video frames).
+    copyPublicDir: !isSsrBuild,
   },
   server: {
     host: true,
@@ -31,4 +36,4 @@ export default defineConfig({
       deny: ["**/.*"],
     },
   },
-});
+}));

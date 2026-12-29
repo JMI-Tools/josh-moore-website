@@ -48,6 +48,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!--
+      The page text is baked into #root at build time, and blocks that fade in on
+      scroll are baked in their hidden starting state. With JavaScript off nothing
+      would ever reveal them, so show them. A browser with JavaScript on ignores
+      everything inside noscript, so this changes nothing for normal visitors.
+    -->
+    <noscript>
+      <style>
+        #root [style*="opacity:0;"],
+        #root [style$="opacity:0"] {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style>
+    </noscript>
   </head>
 
   <body>
