@@ -48,6 +48,13 @@ const serverEntry = path.join(repoRoot, "dist", "server", "entry-server.js");
 /** A page with less visible text than this did not render properly. */
 const MIN_WORDS = 150;
 
+/**
+ * The site header and footer are about 130 words by themselves, so the count above
+ * can pass on a page that lost every section. This is the least text a page must have
+ * outside those two. The shortest page today (/contact) has about 110.
+ */
+const MIN_BODY_WORDS = 60;
+
 type RenderPage = (routePath: string) => string;
 
 /** Load the build-time renderer that `vite build --ssr src/entry-server.tsx` made. */
@@ -80,6 +87,15 @@ function countWords(markup: string): number {
   return visible.split(/\s+/).filter((word) => /[A-Za-z0-9]/.test(word)).length;
 }
 
+/** The markup without the site header (the first one) and the site footer (the last one). */
+function withoutHeaderAndFooter(markup: string): string {
+  const body = markup.replace(/<header\b[\s\S]*?<\/header>/i, " ");
+  const footerStart = body.toLowerCase().lastIndexOf("<footer");
+  if (footerStart === -1) return body;
+  const footerEnd = body.toLowerCase().indexOf("</footer>", footerStart);
+  return body.slice(0, footerStart) + (footerEnd === -1 ? "" : body.slice(footerEnd + "</footer>".length));
+}
+
 /**
  * Render one route and refuse to ship it if the result is not a real page. A route
  * that throws, falls through to the 404 view, or renders an empty shell would
@@ -101,6 +117,13 @@ function renderMarkup(render: RenderPage, route: RouteSeo): { markup: string; wo
   if (words < MIN_WORDS) {
     problems.push(`it has ${words} words of text, fewer than the ${MIN_WORDS} required`);
   }
+  const bodyWords = countWords(withoutHeaderAndFooter(markup));
+  if (bodyWords < MIN_BODY_WORDS) {
+    problems.push(
+      `it has ${bodyWords} words outside the site header and footer, fewer than the ` +
+        `${MIN_BODY_WORDS} required`,
+    );
+  }
   if (problems.length > 0) {
     throw new Error(
       `[prerender-seo] Route "${route.path}" (${route.file}) did not render as a full page: ` +
@@ -112,10 +135,43 @@ function renderMarkup(render: RenderPage, route: RouteSeo): { markup: string; wo
 }
 
 /**
+ * A blank picture that asks the network for nothing. Given the real picture's size it
+ * takes up the same room, so the page does not move when the app mounts.
+ */
+function blankImage(width: string | undefined, height: string | undefined): string {
+  const size = width && height ? `width='${width}' height='${height}'` : "width='1' height='1'";
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ${size}/%3E`;
+}
+
+/**
+ * One baked <img> becomes two tags:
+ *  - a blank stand-in with the same class and size, which holds the layout;
+ *  - the real tag inside <noscript>, for a crawler or a visitor that does not run
+ *    JavaScript. A browser that runs JavaScript never loads what is in <noscript>.
+ * client/index.html hides the stand-ins when JavaScript is off.
+ */
+function holdBackImage(tag: string): string {
+  const width = tag.match(/\swidth="(\d+)"/i)?.[1];
+  const height = tag.match(/\sheight="(\d+)"/i)?.[1];
+  const standIn = tag
+    .replace(/\s(?:src|srcset|sizes|alt|fetchpriority|loading)="[^"]*"/gi, "")
+    .replace(/^<img\b/i, `<img src="${blankImage(width, height)}" alt="" data-stand-in=""`);
+  return `${standIn}<noscript>${tag}</noscript>`;
+}
+
+/**
  * The baked markup is there to be read. The app replaces all of it the moment it
- * mounts, but two things in it would act before then, so switch them off:
+ * mounts, but some things in it would act before then, so switch them off:
+ *  - an <img src>, and the image preload link React adds for it, would start
+ *    downloading before the app's script and share the connection with it. On a slow
+ *    connection that made the app start seconds later than it did with an empty page.
+ *    The live site asks for no picture until the app has mounted; keep it that way;
  *  - an <iframe src> would load its page (the booking widget, the guide PDF), and then
  *    load it a second time when the app mounts its own copy;
+ *  - a hidden <input> has nothing to read, and one of them holds the time the page was
+ *    rendered, which made that page's file different on every build;
+ *  - anything typed into an <input> or <textarea> before the app mounts is lost when
+ *    the app replaces it, so they are read-only until then;
  *  - a <form> sent before the app mounts would reload the page with whatever was
  *    typed (name, email, phone) in the address bar. A form whose method is "dialog"
  *    and that is not inside a <dialog> does nothing when sent, with or without
@@ -123,7 +179,17 @@ function renderMarkup(render: RenderPage, route: RouteSeo): { markup: string; wo
  */
 function disarm(markup: string): string {
   return markup
+    .replace(/<link\b[^>]*>/gi, (tag) =>
+      /\srel="preload"/i.test(tag) && /\sas="image"/i.test(tag) ? "" : tag,
+    )
+    .replace(/<img\b[^>]*>/gi, holdBackImage)
     .replace(/<iframe\b([^>]*?)\ssrc=/gi, "<iframe$1 data-src=")
+    .replace(/<input\b[^>]*\stype="hidden"[^>]*>/gi, "")
+    .replace(/<(?:input|textarea)\b[^>]*>/gi, (tag) =>
+      /\stype="(?:checkbox|radio|range|file|color|button|submit|reset|image)"/i.test(tag)
+        ? tag // read-only means nothing on these
+        : tag.replace(/^<(input|textarea)\b/i, '<$1 readonly=""'),
+    )
     .replace(/<form\b/gi, '<form method="dialog"');
 }
 
