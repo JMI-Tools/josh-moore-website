@@ -42,14 +42,15 @@ const LOADERS: Record<RoutePath, () => Promise<PageModule>> = {
 };
 
 /**
- * The address the browser loaded this document at, or null at build time. This file
- * is part of the core script, which runs before anything can change the address, so
- * the value is right no matter when a page's own file arrives. A page file must not
- * read the address for this itself: it may only load after a link has been followed,
- * and would then take the page being opened for the page that was landed on.
+ * True from the start until the first page has been drawn, and always true at build
+ * time. That page's text is on screen before the app starts, so nothing in it may be
+ * hidden and faded in (components/site/Reveal.tsx). App.tsx says when it is over.
  */
-export const LANDING_PATH: string | null =
-  typeof window === "undefined" ? null : window.location.pathname;
+let arriving = true;
+export const isArriving = (): boolean => arriving;
+export function markArrived(): void {
+  arriving = false;
+}
 
 /** Pages that have finished loading, by route path. */
 const loaded = new Map<RoutePath, ComponentType>();

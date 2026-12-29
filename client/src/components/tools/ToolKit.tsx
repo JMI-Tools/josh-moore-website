@@ -4,7 +4,6 @@ import { ArrowDown, ArrowRight, Check } from "lucide-react";
 import { CtaBand, PageHero, Reveal, Section, SectionHeading, SiteLayout } from "@/components/site";
 import { useRouteSeo, type RoutePath } from "@/hooks/useSeo";
 import { cn } from "@/lib/utils";
-import { LANDING_PATH } from "@/routes";
 import { TOOLS } from "./toolList";
 
 /* ------------------------------------------------------------------ */
@@ -343,31 +342,6 @@ export function queryNumber(key: string): number | null {
 /* Page shell                                                          */
 /* ------------------------------------------------------------------ */
 
-/**
- * The address the browser loaded this document at (see LANDING_PATH: this file can
- * load after a link was followed, so it must not read the address itself). It is
- * cleared the first time a tool page opens, so it only ever answers "is this the
- * page the visitor landed on".
- */
-let landedOn: string | null = LANDING_PATH;
-
-/**
- * In-app links keep the old scroll position, so a tool opened from the bottom of
- * another page would open at its bottom. Start every tool at the top.
- *
- * Not on the page the visitor landed on, though: its text is already on screen
- * before the app mounts, and a visitor who has started reading must not be thrown
- * back to the top when it does.
- */
-export function useScrollTopOnOpen() {
-  useEffect(() => {
-    const isLandingPage = landedOn === window.location.pathname;
-    landedOn = null;
-    if (isLandingPage) return;
-    if (!window.location.hash) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-  }, []);
-}
-
 export const EDUCATIONAL_LINE =
   "Educational use only. Verify property, financing, legal, tax, and insurance details with licensed professionals.";
 
@@ -392,7 +366,6 @@ export function ToolPage({
   footnote?: ReactNode;
 }) {
   useRouteSeo(path);
-  useScrollTopOnOpen();
   const tool = TOOLS.find((t) => t.path === path);
   return (
     <SiteLayout className="pb-20 lg:pb-0">

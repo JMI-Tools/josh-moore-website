@@ -1,11 +1,10 @@
 import { CtaBand, PageHero, Reveal, Section, SiteLayout } from "@/components/site";
-import { EDUCATIONAL_LINE, ToolCard, useScrollTopOnOpen } from "@/components/tools/ToolKit";
+import { EDUCATIONAL_LINE, ToolCard } from "@/components/tools/ToolKit";
 import { TOOLS } from "@/components/tools/toolList";
 import { useRouteSeo } from "@/hooks/useSeo";
 
 export default function ToolsHub() {
   useRouteSeo("/tools");
-  useScrollTopOnOpen();
 
   return (
     <SiteLayout>

@@ -9,9 +9,10 @@ import App from "./App";
 import { getLoginUrl } from "./const";
 import {
   clearRetry,
+  OpenAtTop,
   retryFirstLoad,
   showBakedFrames,
-  showBakedText,
+  showBakedPictures,
   useShownLocation,
   warmUpOtherRoutes,
   watchLinks,
@@ -69,7 +70,7 @@ const trpcClient = trpc.createClient({
   ],
 });
 
-/** How long this page's own code may take before the text in the HTML is shown as is. */
+/** How long this page's own code may take before the pictures in the HTML are shown without it. */
 const SLOW_START_MS = 4000;
 
 /**
@@ -78,12 +79,11 @@ const SLOW_START_MS = 4000;
  * for the live app in one step. The page's script is requested alongside this one
  * (scripts/prerender-seo.ts adds the links), so the wait is short.
  *
- * Parts of that text are baked hidden, waiting for the app to fade them in. If the
- * app is slow to start or cannot start at all, show them (showBakedText) so the
- * visitor is never left with a page that is mostly blank.
+ * The pictures in that text are held back until the app draws them. If the app is slow
+ * to start or cannot start at all, put them in anyway (showBakedPictures).
  */
 async function start(): Promise<void> {
-  const slowStart = window.setTimeout(showBakedText, SLOW_START_MS);
+  const slowStart = window.setTimeout(showBakedPictures, SLOW_START_MS);
   try {
     await preloadRoute(window.location.pathname);
   } catch (error) {
@@ -91,15 +91,14 @@ async function start(): Promise<void> {
     if (window.navigator.onLine === false) {
       // No connection. A reload would swap the text for the browser's "no internet"
       // page, so keep the text and start the app when the connection returns.
-      showBakedText();
       window.addEventListener("online", () => void start(), { once: true });
       return;
     }
     // The page's file would not load. Fetch it afresh and load the page again, once.
     if (await retryFirstLoad()) return;
-    // That was already tried. Leave the text that came with the HTML on screen, all
-    // of it. Its links are plain links, so the rest of the site is one tap away.
-    showBakedText();
+    // That was already tried. Leave the page that came with the HTML on screen, with
+    // its pictures. Its links are plain links, so the rest of the site is one tap away.
+    showBakedPictures();
     showBakedFrames();
     // After a reload, Back and Forward between addresses this tab reached without a
     // page load only change the address bar. With no app to act on that, load the
@@ -118,6 +117,7 @@ async function start(): Promise<void> {
       <QueryClientProvider client={queryClient}>
         <Router hook={useShownLocation}>
           <App />
+          <OpenAtTop />
         </Router>
       </QueryClientProvider>
     </trpc.Provider>

@@ -140,6 +140,10 @@ async function renderMarkup(
         `${MIN_BODY_WORDS} required`,
     );
   }
+  // This markup is what a visitor sees until the app starts, so none of it may be
+  // waiting for the app to fade it in (client/src/components/site/Reveal.tsx).
+  const hiddenBlocks = markup.match(/\sstyle="[^"]*opacity:\s*0(?:;|")/gi)?.length ?? 0;
+  if (hiddenBlocks > 0) problems.push(`it has ${hiddenBlocks} blocks that start out invisible`);
   if (problems.length > 0) {
     throw new Error(
       `[prerender-seo] Route "${route.path}" (${route.file}) did not render as a full page: ` +

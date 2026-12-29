@@ -2,10 +2,11 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { SITE_ROUTES } from "@shared/seo-routes";
+import { useEffect } from "react";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { RoutePage } from "./routes";
+import { markArrived, RoutePage } from "./routes";
 
 /**
  * The route LIST lives in shared/seo-routes.ts. It is the single source of truth for
@@ -35,6 +36,9 @@ function Router() {
 }
 
 function App() {
+  // Runs once, after the first page is on screen.
+  useEffect(markArrived, []);
+
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">

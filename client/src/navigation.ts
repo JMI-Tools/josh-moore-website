@@ -1,5 +1,5 @@
 import { getRoute } from "@shared/seo-routes";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { navigate as browserNavigate } from "wouter/use-browser-location";
 import { isRouteReady, preloadRoute, routeFor, ROUTE_PATHS, savesData } from "./routes";
 
@@ -11,8 +11,7 @@ import { isRouteReady, preloadRoute, routeFor, ROUTE_PATHS, savesData } from "./
  * only once that page's code has arrived: the address bar changes at once, the page
  * already on screen stays put, and then the new page replaces it in one step.
  * Everything that asks the router where it is (the active menu item, each page's
- * description, the calculators' jump to the top) therefore always agrees with the
- * page that is actually on screen.
+ * description) therefore always agrees with the page that is actually on screen.
  */
 
 /** The path of the page on screen. It trails the address bar while a page loads. */
@@ -39,8 +38,12 @@ function stopWaiting(): void {
   wait = null;
 }
 
-function show(path: string): void {
+/** Set when the page about to be drawn was opened by a link, not by Back or Forward. */
+let openAtTop = false;
+
+function show(path: string, byLink: boolean): void {
   shownPath = path;
+  openAtTop = byLink;
   listeners.forEach((listener) => listener());
 }
 
@@ -69,18 +72,20 @@ function onAddressChange(event?: Event): void {
   setTitleFor(next);
   if (next === shownPath) return;
 
+  const byLink = event?.type === "pushState" || event?.type === "replaceState";
+  if (event?.type === "popstate") returnInOneStep();
   if (isRouteReady(next)) {
-    show(next);
+    show(next, byLink);
     return;
   }
   // Back or Forward to a page that still has to load: the browser puts the scroll
   // position back right now, against the page that is still on screen, which may be
   // shorter. Keep the position saved for this entry and apply it to the right page.
   const scrollTo = event?.type === "popstate" ? savedScroll() : null;
-  waitFor(next, event?.type === "pushState", scrollTo);
+  waitFor(next, byLink, event?.type === "pushState", scrollTo);
 }
 
-function waitFor(path: string, pushed: boolean, scrollTo: number | null): void {
+function waitFor(path: string, byLink: boolean, pushed: boolean, scrollTo: number | null): void {
   const ticket: Wait = {
     path,
     timer: window.setTimeout(() => {
@@ -93,7 +98,7 @@ function waitFor(path: string, pushed: boolean, scrollTo: number | null): void {
       // The visitor may have gone somewhere else while this page was loading.
       if (wait !== ticket) return;
       stopWaiting();
-      show(path);
+      show(path, byLink);
       if (scrollTo !== null) {
         // In one step. The site scrolls smoothly by default, which would make the page
         // glide to the position instead of opening there.
@@ -137,8 +142,8 @@ function onPageShow(event: PageTransitionEvent): void {
 function onOnline(): void {
   const next = window.location.pathname;
   if (!wait && next === wantedPath && next !== shownPath) {
-    if (isRouteReady(next)) show(next);
-    else waitFor(next, false, null);
+    if (isRouteReady(next)) show(next, false);
+    else waitFor(next, false, false, null);
   }
   warmUpOtherRoutes();
 }
@@ -208,7 +213,7 @@ function savedScroll(): number | null {
  *  - a link to the address already in the address bar replaces the entry instead of
  *    adding one, as a browser does for a plain link. While a page's file is on its
  *    way a second tap on the same link would otherwise leave a Back press that
- *    changes nothing;
+ *    changes nothing. If that page is already on screen, it goes back to its top;
  *  - the scroll position is noted on the entry being left (see onAddressChange).
  * The title follows once the address has changed (see setTitleFor).
  */
@@ -223,7 +228,50 @@ const navigate: typeof browserNavigate = (to, options) => {
     target.pathname === here.pathname && target.search === here.search && target.hash === here.hash;
   if (!same && !options?.replace) rememberScroll();
   browserNavigate(to, same ? { ...options, replace: true } : options);
+  if (same && target.pathname === shownPath) scrollToStart();
 };
+
+/**
+ * Where a page opened by a link starts: at its top, or at the part the address names
+ * after a #. In one step, because the site scrolls smoothly by default and the new
+ * page would otherwise be seen gliding up from wherever the last one was left.
+ */
+function scrollToStart(): void {
+  const behavior = "instant" as ScrollBehavior;
+  const part = document.getElementById(window.location.hash.slice(1));
+  if (part) part.scrollIntoView({ block: "start", behavior });
+  else window.scrollTo({ left: 0, top: 0, behavior });
+}
+
+/**
+ * On Back and Forward the browser itself puts the scroll position back, but it follows
+ * the site's smooth scrolling, so a page would open at its top and glide down to where
+ * the visitor was. Switch smooth scrolling off until that has happened.
+ */
+let smoothAgain = 0;
+function returnInOneStep(): void {
+  const root = document.documentElement;
+  root.style.scrollBehavior = "auto";
+  window.clearTimeout(smoothAgain);
+  smoothAgain = window.setTimeout(() => {
+    root.style.scrollBehavior = "";
+  }, 500);
+}
+
+/**
+ * Sits next to the app in main.tsx. Once a page opened by a link has been drawn, and
+ * before the browser paints it, move to its start. Back and Forward are left to the
+ * browser, which returns to where the visitor was.
+ */
+export function OpenAtTop(): null {
+  const path = useSyncExternalStore(subscribe, getShownPath, getShownPath);
+  useLayoutEffect(() => {
+    if (!openAtTop) return;
+    openAtTop = false;
+    scrollToStart();
+  }, [path]);
+  return null;
+}
 
 /** Location hook for wouter's <Router hook={...}>. Used in main.tsx only. */
 export function useShownLocation(): [string, typeof navigate] {
@@ -326,35 +374,17 @@ export function clearRetry(): void {
 }
 
 /**
- * The text that came with the HTML includes blocks that fade in on scroll, baked in
- * their hidden starting state, so until the app starts most of a page is invisible.
- * When the app cannot start (or is taking far too long), show that text. This is the
- * rule client/index.html has inside <noscript>. It only matches styles written the
- * way the build writes them (no space after the colon); the app itself writes
- * "opacity: 0", so the rule does nothing once the app has replaced the baked text.
+ * The text that came with the HTML is all visible, but every picture in it is a blank
+ * stand-in followed by the real tag inside a <noscript>, so that no picture downloads
+ * ahead of the app (holdBackImage in scripts/prerender-seo.ts). When the app cannot
+ * start, or is taking far too long, put the real ones in. A browser that runs
+ * JavaScript keeps what is inside <noscript> as plain text, so the tag is read back
+ * from that text.
  */
-export function showBakedText(): void {
-  const id = "jm-show-baked-text";
-  if (!document.getElementById(id)) {
-    const style = document.createElement("style");
-    style.id = id;
-    style.textContent =
-      '#root [style*="opacity:0;"],#root [style$="opacity:0"]{opacity:1!important;transform:none!important}';
-    document.head.appendChild(style);
-  }
-  // Without a connection the pictures could not download and would show as broken
-  // marks, so they stay blank until this runs again with one.
-  if (window.navigator.onLine !== false) showBakedPictures();
-}
-
-/**
- * Every picture in that text is a blank stand-in followed by the real tag inside a
- * <noscript>, so that no picture downloads ahead of the app (holdBackImage in
- * scripts/prerender-seo.ts). With no app coming to draw them, put the real ones in.
- * A browser that runs JavaScript keeps what is inside <noscript> as plain text, so the
- * tag is read back from that text.
- */
-function showBakedPictures(): void {
+export function showBakedPictures(): void {
+  // Without a connection they could not download and would show as broken marks, so
+  // they stay blank until this runs again with one.
+  if (window.navigator.onLine === false) return;
   document.querySelectorAll("#root img[data-stand-in]").forEach((standIn) => {
     const kept = standIn.nextElementSibling;
     if (!kept || kept.tagName !== "NOSCRIPT") return;
